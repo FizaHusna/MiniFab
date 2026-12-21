@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/backend/">
     <Project Path="backend/MiniFab.Api/MiniFab.Api.csproj" />
+    <Project Path="backend/MiniFab.Tests/MiniFab.Tests.csproj" />
   </Folder>
 </Solution>
