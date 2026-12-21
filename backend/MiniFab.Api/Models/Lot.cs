@@ -14,6 +14,7 @@ namespace MiniFab.Api.Models;
 
         public LotState State { get; set; } = LotState.Queued;
         public string HoldReason { get; set; } = "";     // e.g. "Customer requested hold"
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime StateSince { get; set; } = DateTime.UtcNow;
 
         public List<LotHistory> History { get; set; } = new();
