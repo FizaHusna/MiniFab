@@ -1,0 +1,11 @@
+@MiniFab.Api_HostAddress = http://localhost:5070
+
+GET {{MiniFab.Api_HostAddress}}/openapi/v1.json
+Accept: application/json
+
+###
+
+GET {{MiniFab.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
