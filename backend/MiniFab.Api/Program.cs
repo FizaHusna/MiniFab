@@ -1,19 +1,26 @@
+using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using MiniFab.Api.Data;
 using MiniFab.Api.Services;
+using MiniFab.Api.Simulation;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+// Show enums as text in JSON ("Queued" instead of 0)
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddOpenApi();
-
-// Register the LotService
-builder.Services.AddScoped<LotService>();
 
 // Connect EF Core to PostgreSQL
 builder.Services.AddDbContext<FabDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("FabDb")));
+
+// Business rules
+builder.Services.AddScoped<LotService>();
+
+// Background fab simulator
+builder.Services.AddHostedService<FabSimulator>();
 
 var app = builder.Build();
 
@@ -28,7 +35,7 @@ using (var scope = app.Services.CreateScope())
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapScalarApiReference();   // testing page at /scalar
 }
 
 app.UseAuthorization();

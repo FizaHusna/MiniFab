@@ -152,4 +152,22 @@ public class LotService(FabDbContext db)
         tool.State = newState;
         tool.StateSince = now;
     }
+
+    //---record a measurement for the lot's current step----    // ---------- Record a measurement for the lot's current step ----------
+    public async Task AddMeasurementAsync(int lotId, double value)
+    {
+        var lot = await GetLotAsync(lotId);
+        if (lot.State != LotState.Processing)
+            throw new InvalidOperationException($"{lot.LotNumber} must be Processing to be measured");
+        if (lot.CurrentStep.Parameter is null)
+            throw new InvalidOperationException($"Step {lot.CurrentStep.Name} has no measured parameter");
+
+        db.Measurements.Add(new Measurement
+        {
+            LotId = lot.Id,
+            StepId = lot.CurrentStepId,
+            Value = value
+        });
+        await db.SaveChangesAsync();
+    }
 }
