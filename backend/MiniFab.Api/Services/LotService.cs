@@ -1,10 +1,13 @@
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using MiniFab.Api.Data;
+using MiniFab.Api.Hubs;
 using MiniFab.Api.Models;
 
 namespace MiniFab.Api.Services;
 
-public class LotService(FabDbContext db)
+// hub is optional: the API passes it in, unit tests don't (so tests still work)
+public class LotService(FabDbContext db, IHubContext<FabHub>? hub = null)
 {
     // ---------- Start a new lot at the first step ----------
     public async Task<Lot> StartLotAsync(string product)
@@ -23,6 +26,7 @@ public class LotService(FabDbContext db)
 
         db.Lots.Add(lot);
         await db.SaveChangesAsync();
+        await NotifyAsync("lotChanged", new { lotId = lot.Id });
         return lot;
     }
 
@@ -46,6 +50,8 @@ public class LotService(FabDbContext db)
 
         AddHistory(lot, "TrackIn", tool.Name);
         await db.SaveChangesAsync();
+        await NotifyAsync("lotChanged", new { lotId = lot.Id });
+        await NotifyAsync("equipmentChanged", new { equipmentId = tool.Id });
     }
 
     // ---------- Track out: lot finishes and moves to the next step ----------
@@ -67,15 +73,17 @@ public class LotService(FabDbContext db)
         lot.EquipmentId = null;
         if (nextStep is null)
         {
-            lot.State = LotState.Completed;       // finished the whole route
+            lot.State = LotState.Completed;
         }
         else
         {
             lot.CurrentStepId = nextStep.Id;
-            lot.State = LotState.Queued;          // wait at the next step
+            lot.State = LotState.Queued;
         }
 
         await db.SaveChangesAsync();
+        await NotifyAsync("lotChanged", new { lotId = lot.Id });
+        await NotifyAsync("equipmentChanged", new { equipmentId = tool.Id });
     }
 
     // ---------- Hold and release ----------
@@ -89,6 +97,7 @@ public class LotService(FabDbContext db)
         lot.HoldReason = reason;
         AddHistory(lot, "Hold", null, reason);
         await db.SaveChangesAsync();
+        await NotifyAsync("lotChanged", new { lotId = lot.Id });
     }
 
     public async Task ReleaseAsync(int lotId)
@@ -101,6 +110,26 @@ public class LotService(FabDbContext db)
         lot.HoldReason = null;
         AddHistory(lot, "Release");
         await db.SaveChangesAsync();
+        await NotifyAsync("lotChanged", new { lotId = lot.Id });
+    }
+
+    // ---------- Record a measurement for the lot's current step ----------
+    public async Task AddMeasurementAsync(int lotId, double value)
+    {
+        var lot = await GetLotAsync(lotId);
+        if (lot.State != LotState.Processing)
+            throw new InvalidOperationException($"{lot.LotNumber} must be Processing to be measured");
+        if (lot.CurrentStep.Parameter is null)
+            throw new InvalidOperationException($"Step {lot.CurrentStep.Name} has no measured parameter");
+
+        db.Measurements.Add(new Measurement
+        {
+            LotId = lot.Id,
+            StepId = lot.CurrentStepId,
+            Value = value
+        });
+        await db.SaveChangesAsync();
+        await NotifyAsync("measurementAdded", new { lotId = lot.Id, stepId = lot.CurrentStepId, value });
     }
 
     // ---------- Change a tool's E10 state by hand ----------
@@ -116,6 +145,7 @@ public class LotService(FabDbContext db)
 
         await SetToolStateAsync(tool, newState);
         await db.SaveChangesAsync();
+        await NotifyAsync("equipmentChanged", new { equipmentId = tool.Id });
     }
 
     // ---------- Helpers ----------
@@ -136,7 +166,6 @@ public class LotService(FabDbContext db)
             Comment = comment
         });
 
-    // Changes a tool's state and records it in EquipmentStateLog (for uptime/OEE later)
     private async Task SetToolStateAsync(Equipment tool, E10State newState)
     {
         var now = DateTime.UtcNow;
@@ -153,21 +182,7 @@ public class LotService(FabDbContext db)
         tool.StateSince = now;
     }
 
-    //---record a measurement for the lot's current step----    // ---------- Record a measurement for the lot's current step ----------
-    public async Task AddMeasurementAsync(int lotId, double value)
-    {
-        var lot = await GetLotAsync(lotId);
-        if (lot.State != LotState.Processing)
-            throw new InvalidOperationException($"{lot.LotNumber} must be Processing to be measured");
-        if (lot.CurrentStep.Parameter is null)
-            throw new InvalidOperationException($"Step {lot.CurrentStep.Name} has no measured parameter");
-
-        db.Measurements.Add(new Measurement
-        {
-            LotId = lot.Id,
-            StepId = lot.CurrentStepId,
-            Value = value
-        });
-        await db.SaveChangesAsync();
-    }
+    // Tells every connected browser that something changed
+    private Task NotifyAsync(string eventName, object data) =>
+        hub is null ? Task.CompletedTask : hub.Clients.All.SendAsync(eventName, data);
 }
