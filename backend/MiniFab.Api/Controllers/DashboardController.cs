@@ -23,4 +23,21 @@ public class DashboardController(FabDbContext db) : ControllerBase
                 OnHold = db.Lots.Count(l => l.CurrentStepId == s.Id && l.State == LotState.OnHold)
             })
             .ToListAsync());
+
+                // GET /api/dashboard/summary : numbers for the KPI tiles
+    [HttpGet("summary")]
+    public async Task<IActionResult> Summary()
+    {
+        var since = DateTime.UtcNow.AddHours(-24);
+        return Ok(new
+        {
+            ActiveLots = await db.Lots.CountAsync(l => l.State != LotState.Completed),
+            LotsOnHold = await db.Lots.CountAsync(l => l.State == LotState.OnHold),
+            ToolsDown = await db.Equipment.CountAsync(e =>
+                e.State == E10State.UnscheduledDown || e.State == E10State.ScheduledDown),
+            Completed24h = await db.LotHistory.CountAsync(h =>
+                h.Action == "TrackOut" && h.StepName == "Electrical Test" && h.Timestamp >= since)
+        });
+    }
 }
+

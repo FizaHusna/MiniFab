@@ -53,3 +53,10 @@ export interface WipRow {
     processing: number;
     onHold: number;
 }
+
+export interface Summary {
+    activeLots: number;
+    lotsOnHold: number;
+    toolsDown: number;
+    completed24h: number;
+}

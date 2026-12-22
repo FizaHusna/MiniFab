@@ -1,1 +1,26 @@
 /* You can add global styles to this file, and also import other style files */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+h2 { font-size: 16px; margin: 0; }
+
+.panel {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+/* SEMI E10 state colours: one place, used everywhere */
+.state-Productive      { --c: #16a34a; }  /* green  */
+.state-Standby         { --c: #64748b; }  /* grey   */
+.state-Engineering     { --c: #2563eb; }  /* blue   */
+.state-ScheduledDown   { --c: #d97706; }  /* amber  */
+.state-UnscheduledDown { --c: #dc2626; }  /* red    */
+.state-NonScheduled    { --c: #94a3b8; }  /* light grey */

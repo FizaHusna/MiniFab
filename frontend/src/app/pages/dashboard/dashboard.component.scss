@@ -1,0 +1,57 @@
+:host { display: flex; flex-direction: column; gap: 16px; }
+
+/* KPI tiles */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.kpi { display: flex; flex-direction: column; gap: 4px; border-left: 4px solid #38bdf8; }
+.kpi.alert { border-left-color: #dc2626; }
+.kpi.alert .kpi-value { color: #dc2626; }
+.kpi-label { font-size: 13px; color: #64748b; }
+.kpi-value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.muted { font-size: 12px; color: #64748b; }
+
+/* WIP chart */
+.legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #475569; }
+.sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; margin-left: 10px; }
+.processing { background: #16a34a; }
+.queued { background: #93c5fd; }
+.hold { background: #dc2626; }
+
+.wip-row { display: grid; grid-template-columns: 160px 1fr 40px; align-items: center; gap: 12px; padding: 6px 0; }
+.wip-step { font-size: 14px; }
+.wip-bar { display: flex; height: 18px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+.seg { height: 100%; transition: width 0.4s ease; }
+.wip-total { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Tool board */
+.groups { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.group-name {
+  font-size: 12px; font-weight: 600; color: #475569;
+  text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px;
+}
+.tool {
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid var(--c);
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: #fff;
+  transition: border-color 0.3s;
+}
+.tool-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.tool-name { font-weight: 600; font-size: 14px; }
+.badge {
+  font-size: 10.5px; font-weight: 600;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, white);
+  padding: 2px 6px; border-radius: 999px; white-space: nowrap;
+}
+.tool-lot { font-size: 13px; margin-top: 6px; }
+.tool-since { font-size: 11px; color: #64748b; margin-top: 2px; }
+
+/* Smaller screens */
+@media (max-width: 1000px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .groups { grid-template-columns: repeat(3, 1fr); }
+}

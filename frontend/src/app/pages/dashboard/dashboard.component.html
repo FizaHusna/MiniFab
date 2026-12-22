@@ -1,0 +1,69 @@
+<!-- KPI tiles -->
+<section class="kpis">
+  <div class="kpi panel">
+    <span class="kpi-label">Active lots</span>
+    <span class="kpi-value">{{ summary()?.activeLots ?? '-' }}</span>
+  </div>
+  <div class="kpi panel" [class.alert]="(summary()?.lotsOnHold ?? 0) > 0">
+    <span class="kpi-label">Lots on hold</span>
+    <span class="kpi-value">{{ summary()?.lotsOnHold ?? '-' }}</span>
+  </div>
+  <div class="kpi panel" [class.alert]="(summary()?.toolsDown ?? 0) > 0">
+    <span class="kpi-label">Tools down</span>
+    <span class="kpi-value">{{ summary()?.toolsDown ?? '-' }}</span>
+  </div>
+  <div class="kpi panel">
+    <span class="kpi-label">Completed (24h)</span>
+    <span class="kpi-value">{{ summary()?.completed24h ?? '-' }}</span>
+  </div>
+</section>
+
+<!-- WIP by step -->
+<section class="panel">
+  <div class="panel-head">
+    <h2>WIP by step</h2>
+    <div class="legend">
+      <span class="sw processing"></span>Processing
+      <span class="sw queued"></span>Queued
+      <span class="sw hold"></span>On hold
+    </div>
+  </div>
+
+  @for (r of wip(); track r.sequence) {
+    <div class="wip-row">
+      <span class="wip-step">{{ r.sequence }}. {{ r.step }}</span>
+      <div class="wip-bar">
+        <div class="seg processing" [style.width.%]="pct(r.processing)"></div>
+        <div class="seg queued" [style.width.%]="pct(r.queued)"></div>
+        <div class="seg hold" [style.width.%]="pct(r.onHold)"></div>
+      </div>
+      <span class="wip-total">{{ r.processing + r.queued + r.onHold }}</span>
+    </div>
+  }
+</section>
+
+<!-- Tool board -->
+<section class="panel">
+  <div class="panel-head">
+    <h2>Tool board</h2>
+    <span class="muted">Updated {{ lastUpdate() | date: 'HH:mm:ss' }}</span>
+  </div>
+
+  <div class="groups">
+    @for (g of toolGroups(); track g.step) {
+      <div class="group">
+        <div class="group-name">{{ g.step }}</div>
+        @for (t of g.tools; track t.id) {
+          <div [class]="'tool state-' + t.state">
+            <div class="tool-top">
+              <span class="tool-name">{{ t.name }}</span>
+              <span class="badge">{{ label(t.state) }}</span>
+            </div>
+            <div class="tool-lot">{{ t.runningLot ?? 'No lot' }}</div>
+            <div class="tool-since">for {{ since(t.stateSince) }}</div>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>
