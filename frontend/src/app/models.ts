@@ -17,11 +17,11 @@ export interface Lot {
 }
 
 export interface LotHistoryItem {
-    action: string;
-    stepName: string;
-    equipmentName: string | null;
-    comments: string | null;
-    timestamp: string;
+  action: string;
+  stepName: string;
+  equipmentName: string | null;
+  comment: string | null;
+  timestamp: string;
 }
 
 export interface LotDetail {

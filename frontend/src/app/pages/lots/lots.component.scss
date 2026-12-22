@@ -1,0 +1,28 @@
+.panel-head {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 12px;
+}
+.count {
+  font-size: 12px; font-weight: 600; color: #475569;
+  background: #f1f5f9; padding: 2px 8px; border-radius: 999px; margin-left: 6px;
+}
+.filters { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+input[type="search"], select {
+  height: 34px; border: 1px solid #cbd5e1; border-radius: 6px;
+  padding: 0 10px; font: inherit; font-size: 13px; background: #fff;
+}
+input[type="search"] { width: 240px; }
+.check { font-size: 13px; color: #475569; display: flex; gap: 6px; align-items: center; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th {
+  text-align: left; font-size: 12px; font-weight: 600; color: #64748b;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  padding: 8px 10px; border-bottom: 1px solid #e2e8f0;
+}
+td { padding: 10px; border-bottom: 1px solid #f1f5f9; vertical-align: top; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: #f8fafc; }
+.lot-no { font-weight: 600; font-variant-numeric: tabular-nums; }
+.reason { font-size: 12px; color: #dc2626; margin-top: 4px; }
+.empty { text-align: center; color: #64748b; padding: 24px; }

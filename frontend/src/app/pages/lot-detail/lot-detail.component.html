@@ -1,0 +1,67 @@
+<a routerLink="/lots" class="back">← Back to lots</a>
+
+@if (lot(); as l) {
+  <section class="panel header">
+    <div>
+      <h1>{{ l.lotNumber }}</h1>
+      <div class="meta">
+        {{ l.product }} · {{ l.waferCount }} wafers · started {{ l.createdAt | date: 'd MMM, HH:mm:ss' }}
+      </div>
+    </div>
+    <span [class]="'pill big lot-' + l.state">{{ label(l.state) }}</span>
+  </section>
+
+  <div class="grid">
+    <!-- Left: where the lot is + actions -->
+    <section class="panel">
+      <h2>Current position</h2>
+      <dl>
+        <dt>Step</dt><dd>{{ l.step }}</dd>
+        <dt>Tool</dt><dd>{{ l.equipment ?? '-' }}</dd>
+        @if (l.holdReason) {
+          <dt>Hold reason</dt><dd class="danger">{{ l.holdReason }}</dd>
+        }
+      </dl>
+
+      <h2 class="actions-title">Actions</h2>
+      @if (l.state === 'Queued') {
+        <div class="hold-form">
+          <input placeholder="Hold reason, e.g. Visual defect check"
+                 [value]="reason()" (input)="reason.set($any($event.target).value)" />
+          <button class="btn danger" (click)="hold()" [disabled]="busy()">Hold lot</button>
+        </div>
+      } @else if (l.state === 'OnHold') {
+        <button class="btn" (click)="release()" [disabled]="busy()">Release lot</button>
+      } @else {
+        <p class="muted">A lot can be held only while it is Queued. This lot is {{ label(l.state) }}.</p>
+      }
+
+      @if (error()) {
+        <p class="error">{{ error() }}</p>
+      }
+    </section>
+
+    <!-- Right: full traceability -->
+    <section class="panel">
+      <h2>History</h2>
+      <ol class="timeline">
+        @for (h of l.history; track $index) {
+          <li [class]="'ev-' + h.action">
+            <span class="time">{{ h.timestamp | date: 'HH:mm:ss' }}</span>
+            <span class="action">{{ h.action }}</span>
+            <span class="where">
+              {{ h.stepName }}@if (h.equipmentName) { · {{ h.equipmentName }} }
+            </span>
+            @if (h.comment) {
+              <span class="comment">{{ h.comment }}</span>
+            }
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+} @else if (error()) {
+  <p class="error">{{ error() }}</p>
+} @else {
+  <p class="muted">Loading...</p>
+}

@@ -1,0 +1,46 @@
+<section class="panel">
+  <div class="panel-head">
+    <h2>Lots <span class="count">{{ filtered().length }}</span></h2>
+    <div class="filters">
+      <input type="search" placeholder="Search lot, product or step"
+             (input)="search.set($any($event.target).value)" />
+      <select (change)="stateFilter.set($any($event.target).value)">
+        <option value="">All states</option>
+        @for (s of states; track s) {
+          <option [value]="s">{{ label(s) }}</option>
+        }
+      </select>
+      <label class="check">
+        <input type="checkbox" (change)="toggleCompleted($any($event.target).checked)" />
+        Show recent completed
+      </label>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Lot</th><th>Product</th><th>Wafers</th><th>Step</th><th>Tool</th><th>State</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (l of filtered(); track l.id) {
+        <tr [routerLink]="['/lots', l.id]">
+          <td class="lot-no">{{ l.lotNumber }}</td>
+          <td>{{ l.product }}</td>
+          <td>{{ l.waferCount }}</td>
+          <td>{{ l.stepSequence }}. {{ l.step }}</td>
+          <td>{{ l.equipment ?? '-' }}</td>
+          <td>
+            <span [class]="'pill lot-' + l.state">{{ label(l.state) }}</span>
+            @if (l.holdReason) {
+              <div class="reason">{{ l.holdReason }}</div>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="empty">No lots match.</td></tr>
+      }
+    </tbody>
+  </table>
+</section>

@@ -24,3 +24,16 @@ h2 { font-size: 16px; margin: 0; }
 .state-ScheduledDown   { --c: #d97706; }  /* amber  */
 .state-UnscheduledDown { --c: #dc2626; }  /* red    */
 .state-NonScheduled    { --c: #94a3b8; }  /* light grey */
+
+/* Lot state pills */
+.pill {
+  display: inline-block;
+  font-size: 11.5px; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, white);
+}
+.lot-Queued     { --c: #2563eb; }  /* blue  */
+.lot-Processing { --c: #16a34a; }  /* green */
+.lot-OnHold     { --c: #dc2626; }  /* red   */
+.lot-Completed  { --c: #64748b; }  /* grey  */

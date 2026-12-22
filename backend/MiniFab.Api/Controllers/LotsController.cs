@@ -10,11 +10,16 @@ namespace MiniFab.Api.Controllers;
 [Route("api/lots")]
 public class LotsController(FabDbContext db, LotService lots) : ControllerBase
 {
-    // GET /api/lots : all lots
+    // GET /api/lots                         : active lots only
+    // GET /api/lots?includeCompleted=true   : latest 200 lots, including completed
     [HttpGet]
-    public async Task<IActionResult> GetAll() =>
-        Ok(await db.Lots
-            .OrderBy(l => l.Id)
+    public async Task<IActionResult> GetAll([FromQuery] bool includeCompleted = false)
+    {
+        IQueryable<Lot> query = includeCompleted
+            ? db.Lots.OrderByDescending(l => l.Id).Take(200)
+            : db.Lots.Where(l => l.State != LotState.Completed).OrderBy(l => l.Id);
+
+        return Ok(await query
             .Select(l => new
             {
                 l.Id, l.LotNumber, l.Product, l.WaferCount, l.State, l.HoldReason,
@@ -23,6 +28,7 @@ public class LotsController(FabDbContext db, LotService lots) : ControllerBase
                 Equipment = l.Equipment != null ? l.Equipment.Name : null
             })
             .ToListAsync());
+    }
 
     // GET /api/lots/5 : one lot with its full history
     [HttpGet("{id}")]

@@ -14,6 +14,7 @@ import { FabHubService } from './services/fab-hub.service';
       </div>
       <nav>
         <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Dashboard</a>
+        <a routerLink="/lots" routerLinkActive="active">Lots</a>
       </nav>
       <div class="conn" [class.on]="hub.connected()">
         <span class="dot"></span>{{ hub.connected() ? 'Live' : 'Offline' }}

@@ -8,7 +8,7 @@ const API = 'http://localhost:5070/api';
 export class FabApiService {
   private http = inject(HttpClient);
 
-  getLots()            { return this.http.get<Lot[]>(`${API}/lots`); }
+  getLots(includeCompleted = false) {return this.http.get<Lot[]>(`${API}/lots?includeCompleted=${includeCompleted}`);}
   getLot(id: number)   { return this.http.get<LotDetail>(`${API}/lots/${id}`); }
   getEquipment()       { return this.http.get<Tool[]>(`${API}/equipment`); }
   getWip()             { return this.http.get<WipRow[]>(`${API}/dashboard/wip`); }

@@ -1,0 +1,53 @@
+:host { display: flex; flex-direction: column; gap: 16px; }
+
+.back { color: #2563eb; text-decoration: none; font-size: 14px; }
+.header { display: flex; justify-content: space-between; align-items: center; }
+h1 { margin: 0; font-size: 24px; }
+.meta { color: #64748b; font-size: 13px; margin-top: 4px; }
+.pill.big { font-size: 14px; padding: 6px 14px; }
+
+.grid { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; align-items: start; }
+.panel h2 { margin-bottom: 12px; }
+
+dl { display: grid; grid-template-columns: 110px 1fr; gap: 8px 12px; margin: 0; font-size: 14px; }
+dt { color: #64748b; }
+dd { margin: 0; font-weight: 600; }
+.danger { color: #dc2626; }
+
+.actions-title { margin-top: 24px; }
+.hold-form { display: flex; gap: 8px; }
+.hold-form input {
+  flex: 1; height: 36px; border: 1px solid #cbd5e1; border-radius: 6px;
+  padding: 0 10px; font: inherit; font-size: 14px;
+}
+.btn {
+  height: 36px; padding: 0 16px; border: none; border-radius: 6px;
+  font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+  background: #2563eb; color: #fff;
+}
+.btn.danger { background: #dc2626; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+.muted { color: #64748b; font-size: 13px; }
+.error { color: #dc2626; font-size: 13px; margin-top: 8px; }
+
+/* History timeline */
+.timeline { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 2px solid #e2e8f0; }
+.timeline li {
+  position: relative; padding: 0 0 14px 12px;
+  display: grid; grid-template-columns: 70px 90px 1fr; gap: 4px 8px; font-size: 13px;
+}
+.timeline li::before {
+  content: ''; position: absolute; left: -24px; top: 3px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #94a3b8; border: 2px solid #fff;
+}
+.timeline li.ev-Start::before    { background: #0f172a; }
+.timeline li.ev-TrackIn::before  { background: #16a34a; }
+.timeline li.ev-TrackOut::before { background: #2563eb; }
+.timeline li.ev-Hold::before     { background: #dc2626; }
+.timeline li.ev-Release::before  { background: #d97706; }
+.time { color: #64748b; font-variant-numeric: tabular-nums; }
+.action { font-weight: 600; }
+.comment { grid-column: 2 / -1; color: #dc2626; }
+
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
