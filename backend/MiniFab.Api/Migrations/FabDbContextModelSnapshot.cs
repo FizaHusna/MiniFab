@@ -16,7 +16,7 @@ partial class FabDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221075103_MakeHoldReasonOptional";
+    public override string LastMigrationId => "20261222072749_AddSpc";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -26,6 +26,43 @@ partial class FabDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("MiniFab.Api.Models.ControlLimit", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<DateTime>("CalculatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<double>("Lcl")
+                    .HasColumnType("double precision");
+
+                b.Property<double>("Mean")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("SampleSize")
+                    .HasColumnType("integer");
+
+                b.Property<double>("Sigma")
+                    .HasColumnType("double precision");
+
+                b.Property<int>("StepId")
+                    .HasColumnType("integer");
+
+                b.Property<double>("Ucl")
+                    .HasColumnType("double precision");
+
+                b.HasKey("Id");
+
+                b.HasIndex("StepId")
+                    .IsUnique();
+
+                b.ToTable("ControlLimits");
+            });
 
         modelBuilder.Entity("MiniFab.Api.Models.Equipment", b =>
             {
@@ -181,6 +218,9 @@ partial class FabDbContextModelSnapshot : ModelSnapshot
                 b.Property<int>("LotId")
                     .HasColumnType("integer");
 
+                b.Property<bool>("OutOfControl")
+                    .HasColumnType("boolean");
+
                 b.Property<int>("StepId")
                     .HasColumnType("integer");
 
@@ -193,6 +233,38 @@ partial class FabDbContextModelSnapshot : ModelSnapshot
                 b.HasKey("Id");
 
                 b.ToTable("Measurements");
+            });
+
+        modelBuilder.Entity("MiniFab.Api.Models.SpcAlarm", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer");
+
+                NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(id);
+
+                b.Property<bool>("Acknowledged")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("LotId")
+                    .HasColumnType("integer");
+
+                b.Property<int>("MeasurementId")
+                    .HasColumnType("integer");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasColumnType("text");
+
+                b.Property<int>("StepId")
+                    .HasColumnType("integer");
+
+                b.HasKey("Id");
+
+                b.ToTable("SpcAlarms");
             });
 
         modelBuilder.Entity("MiniFab.Api.Models.Step", b =>

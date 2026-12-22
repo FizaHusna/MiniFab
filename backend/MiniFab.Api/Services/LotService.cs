@@ -62,11 +62,12 @@ public class LotService(FabDbContext db, IHubContext<FabHub>? hub = null)
             throw new InvalidOperationException($"{lot.LotNumber} is {lot.State}, not Processing");
 
         var tool = lot.Equipment!;
+        var finishedStep = lot.CurrentStep;
         await SetToolStateAsync(tool, E10State.Standby);
         AddHistory(lot, "TrackOut", tool.Name);
 
         var nextStep = await db.Steps
-            .Where(s => s.Sequence > lot.CurrentStep.Sequence)
+            .Where(s => s.Sequence > finishedStep.Sequence)
             .OrderBy(s => s.Sequence)
             .FirstOrDefaultAsync();
 
@@ -78,7 +79,21 @@ public class LotService(FabDbContext db, IHubContext<FabHub>? hub = null)
         else
         {
             lot.CurrentStepId = nextStep.Id;
+            lot.CurrentStep = nextStep;
             lot.State = LotState.Queued;
+
+            // SPC: if this lot's measurement at the finished step broke a rule, hold it
+            var alarm = await db.SpcAlarms
+                .Where(a => a.LotId == lot.Id && a.StepId == finishedStep.Id && !a.Acknowledged)
+                .OrderByDescending(a => a.Id)
+                .FirstOrDefaultAsync();
+
+            if (alarm is not null)
+            {
+                lot.State = LotState.OnHold;
+                lot.HoldReason = $"SPC {alarm.Message}";
+                AddHistory(lot, "Hold", null, lot.HoldReason);
+            }
         }
 
         await db.SaveChangesAsync();
@@ -109,11 +124,18 @@ public class LotService(FabDbContext db, IHubContext<FabHub>? hub = null)
         lot.State = LotState.Queued;
         lot.HoldReason = null;
         AddHistory(lot, "Release");
+
+        // Releasing = an engineer reviewed the lot, so its SPC alarms are acknowledged
+        var openAlarms = await db.SpcAlarms
+            .Where(a => a.LotId == lot.Id && !a.Acknowledged)
+            .ToListAsync();
+        foreach (var a in openAlarms) a.Acknowledged = true;
+
         await db.SaveChangesAsync();
         await NotifyAsync("lotChanged", new { lotId = lot.Id });
     }
 
-    // ---------- Record a measurement for the lot's current step ----------
+    // ---------- Record a measurement and run SPC ----------
     public async Task AddMeasurementAsync(int lotId, double value)
     {
         var lot = await GetLotAsync(lotId);
@@ -122,13 +144,16 @@ public class LotService(FabDbContext db, IHubContext<FabHub>? hub = null)
         if (lot.CurrentStep.Parameter is null)
             throw new InvalidOperationException($"Step {lot.CurrentStep.Name} has no measured parameter");
 
-        db.Measurements.Add(new Measurement
+        var measurement = new Measurement
         {
             LotId = lot.Id,
             StepId = lot.CurrentStepId,
             Value = value
-        });
+        };
+        db.Measurements.Add(measurement);
         await db.SaveChangesAsync();
+
+        await EvaluateSpcAsync(lot, measurement);
         await NotifyAsync("measurementAdded", new { lotId = lot.Id, stepId = lot.CurrentStepId, value });
     }
 
@@ -146,6 +171,63 @@ public class LotService(FabDbContext db, IHubContext<FabHub>? hub = null)
         await SetToolStateAsync(tool, newState);
         await db.SaveChangesAsync();
         await NotifyAsync("equipmentChanged", new { equipmentId = tool.Id });
+    }
+
+    // ---------- SPC ----------
+    private async Task EvaluateSpcAsync(Lot lot, Measurement measurement)
+    {
+        var stepId = lot.CurrentStepId;
+
+        // 1. Get control limits; calculate them once we have enough measurements
+        var limit = await db.ControlLimits.FirstOrDefaultAsync(c => c.StepId == stepId);
+        if (limit is null)
+        {
+            var first = await db.Measurements
+                .Where(m => m.StepId == stepId)
+                .OrderBy(m => m.Id)
+                .Take(SpcRules.SampleSize)
+                .Select(m => m.Value)
+                .ToListAsync();
+
+            if (first.Count < SpcRules.SampleSize) return;   // still learning what "normal" is
+
+            var (mean, sigma) = SpcRules.Limits(first);
+            limit = new ControlLimit
+            {
+                StepId = stepId,
+                Mean = mean,
+                Sigma = sigma,
+                Ucl = mean + 3 * sigma,
+                Lcl = mean - 3 * sigma,
+                SampleSize = first.Count
+            };
+            db.ControlLimits.Add(limit);
+            await db.SaveChangesAsync();
+        }
+
+        // 2. Check the latest points against the rules (oldest → newest)
+        var recent = await db.Measurements
+            .Where(m => m.StepId == stepId)
+            .OrderByDescending(m => m.Id)
+            .Take(SpcRules.RunLength)
+            .Select(m => m.Value)
+            .ToListAsync();
+        recent.Reverse();
+
+        var violation = SpcRules.Check(recent, limit.Mean, limit.Ucl, limit.Lcl);
+        if (violation is null) return;
+
+        // 3. Out of control: flag the measurement and raise an alarm
+        measurement.OutOfControl = true;
+        db.SpcAlarms.Add(new SpcAlarm
+        {
+            LotId = lot.Id,
+            StepId = stepId,
+            MeasurementId = measurement.Id,
+            Message = $"{lot.CurrentStep.Name}: {violation}"
+        });
+        await db.SaveChangesAsync();
+        await NotifyAsync("spcAlarm", new { lotId = lot.Id, stepId });
     }
 
     // ---------- Helpers ----------
